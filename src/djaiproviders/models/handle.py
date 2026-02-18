@@ -1,0 +1,56 @@
+"""Handle model for tracing AI handle calls."""
+
+from django.db import models
+from django.utils.translation import gettext_lazy as _
+
+
+class Handle(models.Model):
+    """Trace of a handle call: question, provider, model, tokens consumed."""
+
+    question = models.TextField(
+        verbose_name=_("Question"),
+        help_text=_("Instruction or prompt sent to the AI provider"),
+    )
+    provider = models.CharField(
+        max_length=100,
+        verbose_name=_("Provider"),
+        help_text=_("Provider name (e.g., openai, scaleway)"),
+    )
+    model_name = models.CharField(
+        max_length=255,
+        verbose_name=_("Model"),
+        help_text=_("Model used (e.g., gpt-4.1, mistral-small-3.2)"),
+    )
+    input_tokens = models.PositiveIntegerField(
+        default=0,
+        verbose_name=_("Input tokens"),
+        help_text=_("Number of input tokens consumed"),
+    )
+    output_tokens = models.PositiveIntegerField(
+        default=0,
+        verbose_name=_("Output tokens"),
+        help_text=_("Number of output tokens consumed"),
+    )
+    response = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name=_("Response"),
+        help_text=_("Response from the provider"),
+    )
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name=_("Created at"),
+    )
+
+    class Meta:
+        verbose_name = _("Handle")
+        verbose_name_plural = _("Handles")
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.provider}/{self.model_name} - {self.question[:50]}..."
+
+    @property
+    def total_tokens(self) -> int:
+        """Total tokens consumed."""
+        return self.input_tokens + self.output_tokens
