@@ -8,7 +8,7 @@ from djproviderkit.models.service import define_provider_fields, define_service_
 
 from ..managers.provider import ProviderManager
 
-services = ["handle", "classify", "generate"]
+services = ["prompt", "classify", "generate"]
 
 
 @define_provider_fields(primary_key="name")
@@ -28,8 +28,8 @@ class AIProviderModel(VirtualModel):
     class Meta:
         managed = False
         app_label = "djaiproviders"
-        verbose_name = _("AI Provider")
-        verbose_name_plural = _("AI Providers")
+        verbose_name = _("Provider")
+        verbose_name_plural = _("Providers")
         ordering = ["-priority", "name"]
 
     def __str__(self) -> str:
