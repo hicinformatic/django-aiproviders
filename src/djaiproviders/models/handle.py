@@ -3,18 +3,26 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from djproviderkit.fields import ProviderField
+
 
 class Handle(models.Model):
     """Trace of a handle call: question, provider, model, tokens consumed."""
 
-    question = models.TextField(
-        verbose_name=_("Question"),
+    instruction = models.TextField(
+        verbose_name=_("Instruction"),
         help_text=_("Instruction or prompt sent to the AI provider"),
     )
-    provider = models.CharField(
-        max_length=100,
-        verbose_name=_("Provider"),
-        help_text=_("Provider name (e.g., openai, scaleway)"),
+    conversation = models.TextField(
+        verbose_name=_("Conversation"),
+        help_text=_("Conversation with the AI provider"),
+    )
+    context = models.JSONField(
+        verbose_name=_("Context"),
+        help_text=_("Context sent to the AI provider"),
+    )
+    provider = ProviderField(
+        package_name="aiproviders",
     )
     model_name = models.CharField(
         max_length=255,

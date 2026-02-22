@@ -21,6 +21,8 @@ DEBUG = True
 ALLOWED_HOSTS = ["*"]
 
 INSTALLED_APPS = [
+    "djaiproviders",
+    "django_boosted",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -73,7 +75,5 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 ROOT_URLCONF = "tests.urls"
 
 INSTALLED_APPS += [
-    "django_boosted",
-    "djaiproviders",
     "tests.app",
 ]
