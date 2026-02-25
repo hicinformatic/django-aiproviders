@@ -13,7 +13,20 @@ function handleWidgetEsc(e) {
     if (e.key === "Escape") closeWidget();
 }
 
-function showWidget(iconEl) {
+function getInputContext(inputEl) {
+    if (!inputEl || !(inputEl instanceof HTMLElement)) return {};
+    const labelEl = inputEl.id ? document.querySelector('label[for="' + inputEl.id + '"]') : null;
+    return {
+        name: inputEl.getAttribute("name") || undefined,
+        id: inputEl.id || undefined,
+        placeholder: inputEl.getAttribute("placeholder") || undefined,
+        type: (inputEl.getAttribute("type") || inputEl.tagName.toLowerCase()) || undefined,
+        value: inputEl.value || undefined,
+        label: (labelEl && labelEl.textContent) ? labelEl.textContent.trim() : undefined,
+    };
+}
+
+function showWidget(iconEl, inputEl) {
     const url = window.AIPROVIDERS_WIDGET_URL;
     if (!url) return;
     const existing = document.getElementById("aiproviders-widget-overlay");
@@ -38,6 +51,7 @@ function showWidget(iconEl) {
             const form = overlay.querySelector(".aiproviders-widget-form");
             let conversation = [];
             let firstMsg = true;
+            const inputContext = inputEl ? getInputContext(inputEl) : {};
             if (form) {
                 form.addEventListener("submit", function (e) {
                     e.preventDefault();
@@ -47,7 +61,7 @@ function showWidget(iconEl) {
                     if (!promptUrl) return;
                     const responseEl = overlay.querySelector(".aiproviders-widget-response");
                     responseEl.textContent = "...";
-                    const body = JSON.stringify({ q: q, conversation: conversation, first: firstMsg });
+                    const body = JSON.stringify({ q: q, conversation: conversation, first: firstMsg, context: inputContext });
                     const csrfEl = document.querySelector("[name=csrfmiddlewaretoken]");
                     const csrf = (csrfEl && csrfEl.value) || (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "";
                     const headers = { "Content-Type": "application/json", "X-CSRFToken": csrf };
@@ -74,6 +88,27 @@ function showWidget(iconEl) {
                             html += "</div>";
                             responseEl.innerHTML = html;
                             if (textarea) textarea.value = "";
+                            if (inputEl && r.content && !r.error) {
+                                let target = inputEl;
+                                if (!document.body.contains(inputEl)) {
+                                    if (inputEl.id) target = document.getElementById(inputEl.id);
+                                    else if (inputEl.name && inputEl.form) target = inputEl.form.querySelector('[name="' + inputEl.name + '"]') || inputEl;
+                                    if (!target || !document.body.contains(target)) return;
+                                }
+                                const text = (r.content || "").toString();
+                                const isFirstResponse = conversation.length === 2;
+                                if (isFirstResponse) {
+                                    const start = target.selectionStart != null ? target.selectionStart : target.value.length;
+                                    const end = target.selectionEnd != null ? target.selectionEnd : start;
+                                    target.value = target.value.slice(0, start) + text + target.value.slice(end);
+                                    const newPos = start + text.length;
+                                    target.setSelectionRange(newPos, newPos);
+                                } else {
+                                    target.value = text;
+                                    target.setSelectionRange(text.length, text.length);
+                                }
+                                target.dispatchEvent(new Event("input", { bubbles: true }));
+                            }
                         })
                         .catch(() => {
                             responseEl.textContent = "Erreur";
@@ -103,7 +138,7 @@ function listenAllInputHover() {
             input.insertAdjacentElement("afterend", img);
             img.addEventListener("click", (e) => {
                 e.preventDefault();
-                showWidget(img);
+                showWidget(img, input);
             });
         });
 

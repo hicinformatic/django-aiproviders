@@ -40,8 +40,8 @@ def _extract_content_and_usage(response: Any) -> tuple[str, dict[str, Any] | Non
     return content or "", usage
 
 
-def _get_prompt_params(request: HttpRequest) -> tuple[str, list, str | None, bool, str]:
-    """Extract q, conversation, backend, first from GET or POST (JSON)."""
+def _get_prompt_params(request: HttpRequest) -> tuple[str, list, str | None, bool, dict]:
+    """Extract q, conversation, backend, first, context from GET or POST (JSON)."""
     if request.method == "POST":
         try:
             data = json.loads(request.body)
@@ -52,7 +52,9 @@ def _get_prompt_params(request: HttpRequest) -> tuple[str, list, str | None, boo
         conversation = conv if isinstance(conv, list) else []
         backend = (data.get("bck") or "").strip() or None
         first = data.get("first") in (True, "1", 1)
-        return query, conversation, backend, first
+        ctx = data.get("context")
+        context = ctx if isinstance(ctx, dict) else {}
+        return query, conversation, backend, first, context
     query = request.GET.get("q", "").strip()
     backend = request.GET.get("bck", "").strip() or None
     first = request.GET.get("first") == "1"
@@ -63,7 +65,8 @@ def _get_prompt_params(request: HttpRequest) -> tuple[str, list, str | None, boo
             conversation = json.loads(conv_param)
         except json.JSONDecodeError:
             pass
-    return query, conversation, backend, first
+    context = {}
+    return query, conversation, backend, first, context
 
 
 def prompt(request: HttpRequest) -> HttpResponse:
@@ -73,7 +76,7 @@ def prompt(request: HttpRequest) -> HttpResponse:
     POST: JSON body {q, conversation?, bck?, first?} -> JSON response
     """
     format_type = request.GET.get("format", "html") if request.method == "GET" else "json"
-    query, conversation, backend, first = _get_prompt_params(request)
+    query, conversation, backend, first, context = _get_prompt_params(request)
     if request.method == "POST":
         format_type = "json"
 
@@ -85,6 +88,8 @@ def prompt(request: HttpRequest) -> HttpResponse:
             kwargs["attribute_search"] = {"name": backend}
         if conversation:
             kwargs["conversation"] = conversation
+        if context:
+            kwargs["context"] = context
         pvs = prompt_ai(query, **kwargs)
         for pv in pvs:
             response_raw = None
