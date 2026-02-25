@@ -5,6 +5,10 @@
 -e ../python-providerkit
 -e ../django-virtualqueryset
 -e ../django-boosted
+-e ../python-geoaddress
+-e ../django-geoaddress
+-e ../python-missive
+-e ../django-missive
 -e ../django-providerkit
 -e ../python-aiproviders
 
